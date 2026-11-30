@@ -50,6 +50,10 @@ textarea { width: 100%; min-height: 190px; resize: vertical; font: 400 14px/1.6 
 .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
 .opts label { display: inline-flex; align-items: center; gap: 6px; }
 input[type="number"] { width: 58px; font: 500 14px var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+input[type="text"] { width: 100%; font: 400 14px var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; }
+details { font-size: 13px; }
+details summary { cursor: pointer; color: var(--muted); }
+details pre { margin: 8px 0 0; max-height: 160px; overflow: auto; font: 400 13px/1.6 var(--body); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 button { font: 600 15px var(--body); border-radius: 4px; padding: 11px 18px; cursor: pointer; border: 1px solid var(--accent); }
@@ -72,7 +76,7 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
 <div class="wrap">
   <header>
     <h1>댓글 추첨기</h1>
-    <p>댓글 단 분들의 아이디를 한 줄에 하나씩 붙여 넣고 추첨하기를 누르세요. 스레드와 인스타는 따로 추첨됩니다.</p>
+    <p>게시물의 댓글 영역을 통째로 복사해 붙여 넣으면 아이디만 자동으로 골라냅니다. 아이디만 한 줄에 하나씩 넣어도 됩니다. 스레드와 인스타는 따로 추첨됩니다.</p>
   </header>
   <div class="booths" id="booths"></div>
   <footer>추첨은 이 브라우저 안에서만 이루어지며 입력한 아이디는 어디로도 전송되지 않습니다. 난수는 브라우저의 보안 난수(crypto)를 사용해 모든 참여자가 같은 확률로 뽑힙니다.</footer>
@@ -89,16 +93,35 @@ function randInt(n) { // 0..n-1, 편향 없는 보안 난수
   do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
   return buf[0] % n;
 }
-function parse(text, dedupe) {
-  const seen = new Set(), out = [];
-  for (const raw of text.split(/[\n,]/)) {
-    const id = raw.trim().replace(/^@+/, "").trim();
-    if (!id) continue;
-    const k = id.toLowerCase();
-    if (dedupe) { if (seen.has(k)) continue; seen.add(k); }
-    out.push(id);
+// 댓글 복사본에서 아이디 추출: 아이디만 있는 줄 + 작성 시각(2주, 3일, 1d, 날짜) 조합을 찾는다
+const USER = /^@?[A-Za-z0-9._]{1,30}$/;
+const TIME = /^[·•\s]*(방금|지금|\d+\s*(초|분|시간|일|주|개월|달|년)|\d+\s*(sec|min|hr|hour|day|week|wk|mo|yr|[smhdwy])s?(?![A-Za-z0-9._])|\d{4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,2}\.?|(\d{4}년\s*)?\d{1,2}월\s*\d{1,2}일|\d{1,2}\/\d{1,2}\/\d{2,4})/i;
+const TAIL = /^(전|ago|[·•]|좋아요|답글|수정|like|repl|edited)/i;
+const BADGE = /^(인증됨|verified|작성자|author|[·•])$/i;
+function isTime(s) { const m = s.match(TIME); if (!m) return false; const rest = s.slice(m[0].length).trim(); return !rest || TAIL.test(rest); }
+function extract(text) {
+  const clean = s => s.replace(/^@+/, "");
+  const tokens = text.split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+  if (tokens.every(t => USER.test(t))) return { raw: false, ids: tokens.map(clean) };
+  const lines = text.split(/\n/).map(s => s.trim()).filter(Boolean);
+  const isUser = s => USER.test(s) && !/^\d+$/.test(s);
+  const ids = [], stamps = [];
+  lines.forEach((l, t) => {
+    const parts = l.split(/\s+/);
+    if (parts.length > 1 && isUser(parts[0]) && isTime(parts.slice(1).join(" "))) return stamps.push({ t, same: clean(parts[0]) });
+    if (isTime(l) && !(isUser(l) && t + 1 < lines.length && isTime(lines[t + 1]))) stamps.push({ t });
+  });
+  const before = t => { let k = t - 1; while (k >= 0 && BADGE.test(lines[k])) k--; return k >= 0 && isUser(lines[k]) ? k : -1; };
+  const plain = stamps.filter(s => !s.same);
+  const adjacent = plain.filter(s => before(s.t) >= 0).length >= plain.length * 0.6;
+  let prev = -1;
+  for (const s of stamps) {
+    if (s.same) ids.push(s.same);
+    else if (adjacent) { const k = before(s.t); if (k > prev) ids.push(clean(lines[k])); }
+    else for (let k = Math.max(prev + 1, s.t - 4); k < s.t; k++) if (isUser(lines[k])) { ids.push(clean(lines[k])); break; }
+    prev = s.t;
   }
-  return out;
+  return { raw: true, ids };
 }
 function pick(list, n) { // [{id, no}] n명
   const idx = list.map((_, i) => i);
@@ -116,9 +139,13 @@ function build(b) {
   el.className = "booth " + b.cls;
   el.innerHTML = `
     <h2>${b.name} <span class="count" id="${b.key}-count">참여자 0명</span></h2>
-    <label class="field" for="${b.key}-list">참여자 아이디 (한 줄에 하나)
-      <textarea id="${b.key}-list" spellcheck="false" placeholder="@byul_01&#10;@star.lover&#10;@moon_22"></textarea>
+    <label class="field" for="${b.key}-list">댓글 복사본 또는 아이디 목록
+      <textarea id="${b.key}-list" spellcheck="false" placeholder="댓글 영역을 드래그해 복사한 뒤 그대로 붙여 넣으세요.&#10;&#10;또는 아이디만 한 줄에 하나씩:&#10;@byul_01&#10;@star.lover"></textarea>
     </label>
+    <label class="field" for="${b.key}-ex">추첨에서 뺄 아이디 (내 계정 등, 쉼표로 구분)
+      <input type="text" id="${b.key}-ex" spellcheck="false" autocomplete="off">
+    </label>
+    <details id="${b.key}-seen" hidden><summary>인식된 아이디 확인하기</summary><pre id="${b.key}-ids"></pre></details>
     <div class="opts">
       <label for="${b.key}-n">당첨 인원 <input type="number" id="${b.key}-n" min="1" max="50" value="2"> 명</label>
       <label for="${b.key}-dedupe"><input type="checkbox" id="${b.key}-dedupe" checked> 같은 아이디는 1번만 인정</label>
@@ -134,15 +161,28 @@ function build(b) {
   document.getElementById("booths").appendChild(el);
 
   const $ = s => document.getElementById(b.key + "-" + s);
+  const exIn = $("ex"), seenBox = $("seen"), idsBox = $("ids");
   const ta = $("list"), nIn = $("n"), dd = $("dedupe"), drawBtn = $("draw"), copyBtn = $("copy"), msg = $("msg"), res = $("result"), count = $("count");
   let summary = "";
 
   ta.value = store.get("raffle-" + b.key);
+  exIn.value = store.get("raffle-ex-" + b.key);
+  const read = () => {
+    const ex = extract(ta.value);
+    const excl = new Set(exIn.value.split(/[\s,]+/).map(s => s.replace(/^@+/, "").toLowerCase()).filter(Boolean));
+    const kept = ex.ids.filter(id => !excl.has(id.toLowerCase()));
+    const seen = new Set();
+    const list = dd.checked ? kept.filter(id => { const k = id.toLowerCase(); return seen.has(k) ? false : (seen.add(k), true); }) : kept;
+    return { raw: ex.raw, list, dup: kept.length - list.length };
+  };
   const refresh = () => {
-    const total = parse(ta.value, false).length, uniq = parse(ta.value, dd.checked).length;
-    count.textContent = "참여자 " + uniq + "명" + (total !== uniq ? " (중복 " + (total - uniq) + "개 제외)" : "");
+    const r = read();
+    count.textContent = (r.raw ? "댓글에서 " + r.list.length + "명 인식" : "참여자 " + r.list.length + "명") + (r.dup ? " (중복 " + r.dup + "개 제외)" : "");
+    seenBox.hidden = !r.list.length;
+    idsBox.textContent = r.list.map(id => "@" + id).join("\n");
   };
   ta.addEventListener("input", () => { store.set("raffle-" + b.key, ta.value); refresh(); });
+  exIn.addEventListener("input", () => { store.set("raffle-ex-" + b.key, exIn.value); refresh(); });
   dd.addEventListener("change", refresh);
   refresh();
 
@@ -160,10 +200,10 @@ function build(b) {
   };
 
   drawBtn.addEventListener("click", () => {
-    const list = parse(ta.value, dd.checked), n = Math.floor(Number(nIn.value));
+    const r = read(), list = r.list, n = Math.floor(Number(nIn.value));
     msg.hidden = true;
     const fail = t => { msg.textContent = t; msg.hidden = false; };
-    if (!list.length) return fail("참여자 아이디를 먼저 붙여 넣어 주세요.");
+    if (!list.length) return fail(r.raw ? "붙여 넣은 글에서 아이디를 찾지 못했습니다. 아이디만 한 줄에 하나씩 넣어 주세요." : "댓글 복사본이나 아이디 목록을 먼저 붙여 넣어 주세요.");
     if (!(n >= 1)) return fail("당첨 인원은 1명 이상이어야 합니다.");
     if (list.length < n) return fail("참여자가 " + list.length + "명이라 " + n + "명을 뽑을 수 없습니다.");
 

@@ -71,6 +71,23 @@ button:disabled { opacity: .55; cursor: default; }
 .stamp { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { margin: 0; font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: 14px; }
 footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
+/* 추첨 무대: 테마와 무관하게 항상 어두운 화면 */
+:root { --stage: #0B0F1A; --stage-ink: #FFFFFF; --stage-muted: #A9B3C7; }
+.stage { position: fixed; inset: 0; z-index: 50; background: var(--stage); color: var(--stage-ink); display: flex; align-items: center; justify-content: center; overflow: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
+.stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage-in { position: relative; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.stage-title { margin: 0; font-family: var(--display); font-size: clamp(24px, 6vw, 34px); line-height: 1.2; }
+.stage-sub { margin: 0; color: var(--stage-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.big { font-family: var(--display); font-size: clamp(150px, 45vw, 300px); line-height: 1; color: var(--ticket); font-variant-numeric: tabular-nums; }
+.big.pop { animation: pop .95s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes pop { 0% { transform: scale(2.4); opacity: 0; } 22% { transform: scale(1); opacity: 1; } 78% { transform: scale(1); opacity: 1; } 100% { transform: scale(.7); opacity: 0; } }
+.stage-tickets { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.stage .ticket .stub { border-right-color: var(--stage); width: 84px; }
+.stage .ticket .name { font-size: clamp(26px, 7vw, 38px); padding: 18px 16px; text-align: left; }
+.stage .ticket.won { animation: won .6s cubic-bezier(.2, 1.6, .4, 1) both; box-shadow: 0 0 40px color-mix(in srgb, var(--ticket) 55%, transparent); }
+@keyframes won { 0% { transform: scale(.8); } 55% { transform: scale(1.1) rotate(-1.5deg); } 100% { transform: scale(1); } }
+.stage-close { margin-top: 10px; background: var(--ticket); color: var(--ticket-ink); border-color: var(--ticket); }
 </style>
 
 <div class="wrap">
@@ -79,6 +96,16 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
     <p>게시물의 댓글 영역을 통째로 복사해 붙여 넣으면 아이디만 자동으로 골라냅니다. 아이디만 한 줄에 하나씩 넣어도 됩니다. 스레드와 인스타는 따로 추첨됩니다.</p>
   </header>
   <div class="booths" id="booths"></div>
+  <div class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stage-title" hidden>
+    <canvas id="confetti"></canvas>
+    <div class="stage-in">
+      <p class="stage-title" id="stage-title"></p>
+      <p class="stage-sub" id="stage-sub"></p>
+      <div class="big" id="stage-big" aria-hidden="true"></div>
+      <div class="stage-tickets" id="stage-tickets" aria-live="polite"></div>
+      <button class="stage-close" id="stage-close" type="button" hidden>결과 확인</button>
+    </div>
+  </div>
   <footer>추첨은 이 브라우저 안에서만 이루어지며 입력한 아이디는 어디로도 전송되지 않습니다. 난수는 브라우저의 보안 난수(crypto)를 사용해 모든 참여자가 같은 확률로 뽑힙니다.</footer>
 </div>
 
@@ -133,6 +160,57 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ── 추첨 무대: 3·2·1 카운트다운 → 이름 룰렛 → 당첨자 공개 + 색종이 ──
+const stage = document.getElementById("stage"), sTitle = document.getElementById("stage-title"), sSub = document.getElementById("stage-sub"),
+  sBig = document.getElementById("stage-big"), sTickets = document.getElementById("stage-tickets"), sClose = document.getElementById("stage-close");
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const cv = document.getElementById("confetti"), cx = cv.getContext("2d");
+const CONFETTI = ["#FFE27A", "#F0559A", "#FFFFFF", "#6FB7FF", "#7BE3B0"];
+let parts = [], raf = 0;
+function burst() {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  for (let i = 0; i < 140; i++) parts.push({
+    x: cv.width / 2, y: cv.height * 0.45, vx: (Math.random() - 0.5) * Math.min(22, cv.width / 30), vy: -Math.random() * 15 - 4,
+    s: 6 + Math.random() * 7, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: CONFETTI[i % CONFETTI.length]
+  });
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter(p => p.y < cv.height + 20);
+  for (const p of parts) {
+    p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66); cx.restore();
+  }
+  raf = parts.length ? requestAnimationFrame(tick) : 0;
+}
+async function showStage(b, list, winners) {
+  sTitle.textContent = b.name + " 댓글 추첨";
+  sSub.textContent = "참여자 " + list.length + "명 중 " + winners.length + "명";
+  sTickets.innerHTML = ""; sClose.hidden = true; sBig.hidden = false; stage.hidden = false;
+  for (const c of [3, 2, 1]) {
+    sBig.textContent = c;
+    sBig.classList.remove("pop"); void sBig.offsetWidth; sBig.classList.add("pop");
+    await sleep(1000);
+  }
+  sBig.hidden = true;
+  for (let i = 0; i < winners.length; i++) {
+    const t = document.createElement("div"); t.className = "ticket rolling";
+    const stub = document.createElement("div"); stub.className = "stub"; stub.innerHTML = "당첨<b>" + (i + 1) + "</b>";
+    const name = document.createElement("div"); name.className = "name";
+    t.append(stub, name); sTickets.appendChild(t);
+    for (let k = 0; k < 26; k++) { name.textContent = "@" + list[randInt(list.length)]; await sleep(45 + k * 4); }
+    name.textContent = "@" + winners[i].id;
+    t.className = "ticket won";
+    burst();
+    await sleep(1100);
+  }
+  sClose.hidden = false; sClose.focus();
+}
+function closeStage() { stage.hidden = true; parts = []; }
+sClose.addEventListener("click", closeStage);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !stage.hidden && !sClose.hidden) closeStage(); });
 
 function build(b) {
   const el = document.createElement("section");
@@ -221,11 +299,7 @@ function build(b) {
     };
     if (reduceMotion) return finish();
     drawBtn.disabled = true;
-    let ticks = 0;
-    const timer = setInterval(() => {
-      render(Array.from({ length: n }, () => ({ id: list[randInt(list.length)] })), true);
-      if (++ticks >= 22) { clearInterval(timer); finish(); }
-    }, 70);
+    showStage(b, list, winners).then(finish);
   });
 
   copyBtn.addEventListener("click", () => {

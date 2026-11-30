@@ -4,31 +4,32 @@
 <style>
 /* Layout: two draw booths side by side (stacked on phones); winners print as raffle tickets with a perforated stub. */
 :root {
-  --bg: #E9EDF4;
+  --bg: #F6F1FB;
   --surface: #FFFFFF;
-  --ink: #131A2B;
-  --muted: #5B667C;
-  --line: #CFD6E2;
-  --threads: #131A2B;
-  --insta: #C8246E;
-  --on-accent: #FFFFFF;
-  --ticket: #FFE27A;
-  --ticket-ink: #2A2100;
-  --danger: #B3261E;
+  --ink: #4A4063;
+  --muted: #857BA0;
+  --line: #E6DCF3;
+  --threads: #BCCBFB;
+  --insta: #FBC4DA;
+  --on-accent: #3F3658;
+  --ticket: #FFF0B3;
+  --ticket-ink: #5A4A1E;
+  --danger: #C2456B;
+  --focus: #8C7AE6;
   --display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E1320; --surface: #182033; --ink: #EEF1F7; --muted: #9AA5BA; --line: #2E3950;
-    --threads: #EEF1F7; --insta: #F0559A; --on-accent: #0E1320;
-    --ticket: #F2D15C; --ticket-ink: #2A2100; --danger: #FF8A80; color-scheme: dark;
+    --bg: #231E33; --surface: #2E2842; --ink: #F1EBFB; --muted: #B3A9CC; --line: #453D5E;
+    --threads: #BCCBFB; --insta: #FBC4DA; --on-accent: #2A2440;
+    --ticket: #FFF0B3; --ticket-ink: #5A4A1E; --danger: #FF9DBB; --focus: #C9BCFF; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0E1320; --surface: #182033; --ink: #EEF1F7; --muted: #9AA5BA; --line: #2E3950;
-  --threads: #EEF1F7; --insta: #F0559A; --on-accent: #0E1320;
-  --ticket: #F2D15C; --ticket-ink: #2A2100; --danger: #FF8A80; color-scheme: dark;
+  --bg: #231E33; --surface: #2E2842; --ink: #F1EBFB; --muted: #B3A9CC; --line: #453D5E;
+  --threads: #BCCBFB; --insta: #FBC4DA; --on-accent: #2A2440;
+  --ticket: #FFF0B3; --ticket-ink: #5A4A1E; --danger: #FF9DBB; --focus: #C9BCFF; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -71,8 +72,8 @@ button:disabled { opacity: .55; cursor: default; }
 .stamp { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { margin: 0; font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: 14px; }
 footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
-/* 추첨 무대: 테마와 무관하게 항상 어두운 화면 */
-:root { --stage: #0B0F1A; --stage-ink: #FFFFFF; --stage-muted: #A9B3C7; }
+/* 추첨 무대: 테마와 무관하게 항상 밝은 파스텔 화면 */
+:root { --stage: #F1EAFF; --stage-grad: linear-gradient(160deg, #E2E9FF 0%, #F6E6FB 45%, #FFE6EF 75%, #FFF5D6 100%); --stage-ink: #4A4063; --stage-muted: #7D7399; --stage-big: #9B86E8; --stage-on: #FFFFFF; }
 .stage { position: fixed; inset: 0; z-index: 50; background: var(--stage); color: var(--stage-ink); display: flex; align-items: center; justify-content: center; overflow: auto;
   padding: calc(env(safe-area-inset-top, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
 .stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -88,15 +89,47 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
 .stage .ticket .name { font-size: clamp(26px, 7vw, 38px); padding: 18px 16px; text-align: left; }
 .stage .ticket.won { animation: won .6s cubic-bezier(.2, 1.6, .4, 1) both; box-shadow: 0 0 40px color-mix(in srgb, var(--ticket) 55%, transparent); }
 @keyframes won { 0% { transform: scale(.8); } 55% { transform: scale(1.1) rotate(-1.5deg); } 100% { transform: scale(1); } }
-.stage-close { margin-top: 10px; background: var(--ticket); color: var(--ticket-ink); border-color: var(--ticket); }
+.stage-close { margin-top: 10px; background: var(--stage-big); color: var(--stage-on); border-color: var(--stage-big); }
+.stage { background: var(--stage-grad); }
+.big { color: var(--stage-big); }
+.stage .ticket { box-shadow: 0 6px 18px color-mix(in srgb, var(--stage-big) 22%, transparent); }
+.stage .ticket.won { box-shadow: 0 12px 34px color-mix(in srgb, var(--stage-big) 40%, transparent); }
+/* 파스텔 다듬기 + 한 화면 배치 */
+body { padding-block: 14px 16px; }
+.wrap { gap: 12px; }
+header h1 { font-size: clamp(24px, 5vw, 32px); margin: 0; }
+.booth { border-radius: 18px; border-top-width: 6px; padding: 16px; gap: 12px; }
+.booth h2 { color: var(--ink); font-size: 22px; }
+button { border-radius: 12px; }
+textarea, input[type="text"], input[type="number"], details pre { border-radius: 10px; }
+textarea { min-height: 130px; }
+.ticket { border-radius: 12px; }
+.ticket .stub { padding-block: 8px; }
+.ticket .name { padding-block: 8px; font-size: 22px; }
+:focus-visible { outline-color: var(--focus); }
+.editor > summary { font-weight: 600; color: var(--ink); }
+.editor-in { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.empty { padding: 10px 14px; border-radius: 12px; }
+footer { font-size: 12px; }
+.tabs { display: none; }
+.tabs button { background: var(--surface); color: var(--muted); border-color: var(--line); padding: 9px 12px; }
+#tab-threads[aria-selected="true"] { background: var(--threads); color: var(--on-accent); border-color: var(--threads); }
+#tab-insta[aria-selected="true"] { background: var(--insta); color: var(--on-accent); border-color: var(--insta); }
+@media (max-width: 719px) {
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .booths[data-tab="threads"] .booth.insta, .booths[data-tab="insta"] .booth.threads { display: none; }
+}
 </style>
 
 <div class="wrap">
   <header>
     <h1>댓글 추첨기</h1>
-    <p>게시물의 댓글 영역을 통째로 복사해 붙여 넣으면 아이디만 자동으로 골라냅니다. 아이디만 한 줄에 하나씩 넣어도 됩니다. 스레드와 인스타는 따로 추첨됩니다.</p>
   </header>
-  <div class="booths" id="booths"></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="추첨 채널">
+    <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-selected="true">스레드</button>
+    <button type="button" role="tab" id="tab-insta" data-tab="insta" aria-selected="false">인스타그램</button>
+  </div>
+  <div class="booths" id="booths" data-tab="threads"></div>
   <div class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stage-title" hidden>
     <canvas id="confetti"></canvas>
     <div class="stage-in">
@@ -107,7 +140,7 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
       <button class="stage-close" id="stage-close" type="button" hidden>결과 확인</button>
     </div>
   </div>
-  <footer>추첨은 이 브라우저 안에서만 이루어지며 입력한 아이디는 어디로도 전송되지 않습니다. 난수는 브라우저의 보안 난수(crypto)를 사용해 모든 참여자가 같은 확률로 뽑힙니다.</footer>
+  <footer>추첨은 이 브라우저 안에서만 이루어지고, 모든 참여자가 같은 확률로 뽑힙니다.</footer>
 </div>
 
 <script>
@@ -179,7 +212,7 @@ const stage = document.getElementById("stage"), sTitle = document.getElementById
   sBig = document.getElementById("stage-big"), sTickets = document.getElementById("stage-tickets"), sClose = document.getElementById("stage-close");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const cv = document.getElementById("confetti"), cx = cv.getContext("2d");
-const CONFETTI = ["#FFE27A", "#F0559A", "#FFFFFF", "#6FB7FF", "#7BE3B0"];
+const CONFETTI = ["#FF9EC4", "#9DB4FF", "#FFD86B", "#8EE0C0", "#C9A6FF"];
 let parts = [], raf = 0, originY = 0;
 const sIn = document.querySelector(".stage-in");
 function burst() {
@@ -235,9 +268,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !stage.hid
 
 function build(b) {
   const el = document.createElement("section");
-  el.className = "booth " + b.cls;
+  el.className = "booth " + b.key;
   el.innerHTML = `
     <h2>${b.name} <span class="count" id="${b.key}-count">참여자 0명</span></h2>
+    <details class="editor" id="${b.key}-editor"><summary>참여자 명단 보기·수정</summary><div class="editor-in">
     <label class="field" for="${b.key}-list">댓글 복사본 또는 아이디 목록
       <textarea id="${b.key}-list" spellcheck="false" placeholder="댓글 영역을 드래그해 복사한 뒤 그대로 붙여 넣으세요.&#10;&#10;또는 아이디만 한 줄에 하나씩:&#10;@byul_01&#10;@star.lover"></textarea>
     </label>
@@ -245,6 +279,7 @@ function build(b) {
       <input type="text" id="${b.key}-ex" spellcheck="false" autocomplete="off">
     </label>
     <details id="${b.key}-seen" hidden><summary>인식된 아이디 확인하기</summary><pre id="${b.key}-ids"></pre></details>
+    </div></details>
     <div class="opts">
       <label for="${b.key}-n">당첨 인원 <input type="number" id="${b.key}-n" min="1" max="50" value="2"> 명</label>
       <label for="${b.key}-dedupe"><input type="checkbox" id="${b.key}-dedupe" checked> 같은 아이디는 1번만 인정</label>
@@ -288,6 +323,7 @@ function build(b) {
   exIn.addEventListener("input", () => { store.set("raffle-ex-" + b.key, exIn.value); refresh(); });
   dd.addEventListener("change", refresh);
   refresh();
+  $("editor").open = !read().list.length;
 
   const render = (winners, rolling) => {
     res.innerHTML = "";
@@ -334,4 +370,14 @@ function build(b) {
   });
 }
 BOOTHS.forEach(build);
+
+// 좁은 화면에서는 탭으로 한 채널씩 보여 준다
+const boothsEl = document.getElementById("booths"), tabBtns = [...document.querySelectorAll("#tabs button")];
+function setTab(k) {
+  boothsEl.dataset.tab = k;
+  tabBtns.forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === k)));
+  store.set("raffle-tab", k);
+}
+tabBtns.forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
+if (store.get("raffle-tab") === "insta") setTab("insta");
 </script>

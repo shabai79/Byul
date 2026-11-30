@@ -1,0 +1,199 @@
+<title>댓글 추첨기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* Layout: two draw booths side by side (stacked on phones); winners print as raffle tickets with a perforated stub. */
+:root {
+  --bg: #E9EDF4;
+  --surface: #FFFFFF;
+  --ink: #131A2B;
+  --muted: #5B667C;
+  --line: #CFD6E2;
+  --threads: #131A2B;
+  --insta: #C8246E;
+  --on-accent: #FFFFFF;
+  --ticket: #FFE27A;
+  --ticket-ink: #2A2100;
+  --danger: #B3261E;
+  --display: "Black Han Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1320; --surface: #182033; --ink: #EEF1F7; --muted: #9AA5BA; --line: #2E3950;
+    --threads: #EEF1F7; --insta: #F0559A; --on-accent: #0E1320;
+    --ticket: #F2D15C; --ticket-ink: #2A2100; --danger: #FF8A80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1320; --surface: #182033; --ink: #EEF1F7; --muted: #9AA5BA; --line: #2E3950;
+  --threads: #EEF1F7; --insta: #F0559A; --on-accent: #0E1320;
+  --ticket: #F2D15C; --ticket-ink: #2A2100; --danger: #FF8A80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header h1 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 6vw, 44px); line-height: 1.1; margin: 0 0 6px; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+.booths { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+.booth { --accent: var(--threads); background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 6px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.booth.insta { --accent: var(--insta); }
+.booth h2 { font-family: var(--display); font-weight: 400; font-size: 26px; margin: 0; color: var(--accent); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.count { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+textarea { width: 100%; min-height: 190px; resize: vertical; font: 400 14px/1.6 var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
+.opts label { display: inline-flex; align-items: center; gap: 6px; }
+input[type="number"] { width: 58px; font: 500 14px var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: 600 15px var(--body); border-radius: 4px; padding: 11px 18px; cursor: pointer; border: 1px solid var(--accent); }
+button.draw { background: var(--accent); color: var(--on-accent); flex: 1 1 160px; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid var(--insta); outline-offset: 2px; }
+.msg { margin: 0; font-size: 13px; color: var(--danger); }
+.result { display: flex; flex-direction: column; gap: 10px; }
+.ticket { display: flex; background: var(--ticket); color: var(--ticket-ink); border-radius: 4px; min-width: 0; }
+.ticket .stub { flex: none; width: 76px; padding: 12px 8px; text-align: center; border-right: 2px dashed var(--surface); font-size: 11px; letter-spacing: .08em; display: flex; flex-direction: column; justify-content: center; }
+.ticket .stub b { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ticket .name { flex: 1; min-width: 0; padding: 12px 14px; font-family: var(--display); font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; align-self: center; }
+.ticket.rolling .name { opacity: .6; }
+.stamp { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { margin: 0; font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; padding: 14px; }
+footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>댓글 추첨기</h1>
+    <p>댓글 단 분들의 아이디를 한 줄에 하나씩 붙여 넣고 추첨하기를 누르세요. 스레드와 인스타는 따로 추첨됩니다.</p>
+  </header>
+  <div class="booths" id="booths"></div>
+  <footer>추첨은 이 브라우저 안에서만 이루어지며 입력한 아이디는 어디로도 전송되지 않습니다. 난수는 브라우저의 보안 난수(crypto)를 사용해 모든 참여자가 같은 확률로 뽑힙니다.</footer>
+</div>
+
+<script>
+const BOOTHS = [
+  { key: "threads", name: "스레드", cls: "" },
+  { key: "insta", name: "인스타그램", cls: "insta" }
+];
+
+function randInt(n) { // 0..n-1, 편향 없는 보안 난수
+  const limit = Math.floor(0x100000000 / n) * n, buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  return buf[0] % n;
+}
+function parse(text, dedupe) {
+  const seen = new Set(), out = [];
+  for (const raw of text.split(/[\n,]/)) {
+    const id = raw.trim().replace(/^@+/, "").trim();
+    if (!id) continue;
+    const k = id.toLowerCase();
+    if (dedupe) { if (seen.has(k)) continue; seen.add(k); }
+    out.push(id);
+  }
+  return out;
+}
+function pick(list, n) { // [{id, no}] n명
+  const idx = list.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = randInt(i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.slice(0, n).map(i => ({ id: list[i], no: i + 1 }));
+}
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function build(b) {
+  const el = document.createElement("section");
+  el.className = "booth " + b.cls;
+  el.innerHTML = `
+    <h2>${b.name} <span class="count" id="${b.key}-count">참여자 0명</span></h2>
+    <label class="field" for="${b.key}-list">참여자 아이디 (한 줄에 하나)
+      <textarea id="${b.key}-list" spellcheck="false" placeholder="@byul_01&#10;@star.lover&#10;@moon_22"></textarea>
+    </label>
+    <div class="opts">
+      <label for="${b.key}-n">당첨 인원 <input type="number" id="${b.key}-n" min="1" max="50" value="2"> 명</label>
+      <label for="${b.key}-dedupe"><input type="checkbox" id="${b.key}-dedupe" checked> 같은 아이디는 1번만 인정</label>
+    </div>
+    <div class="actions">
+      <button class="draw" id="${b.key}-draw" type="button">${b.name} 추첨하기</button>
+      <button class="ghost" id="${b.key}-copy" type="button" hidden>결과 복사</button>
+    </div>
+    <p class="msg" id="${b.key}-msg" role="alert" hidden></p>
+    <div class="result" id="${b.key}-result" aria-live="polite">
+      <p class="empty">추첨하면 당첨자 ${2}명이 여기에 표시됩니다.</p>
+    </div>`;
+  document.getElementById("booths").appendChild(el);
+
+  const $ = s => document.getElementById(b.key + "-" + s);
+  const ta = $("list"), nIn = $("n"), dd = $("dedupe"), drawBtn = $("draw"), copyBtn = $("copy"), msg = $("msg"), res = $("result"), count = $("count");
+  let summary = "";
+
+  ta.value = store.get("raffle-" + b.key);
+  const refresh = () => {
+    const total = parse(ta.value, false).length, uniq = parse(ta.value, dd.checked).length;
+    count.textContent = "참여자 " + uniq + "명" + (total !== uniq ? " (중복 " + (total - uniq) + "개 제외)" : "");
+  };
+  ta.addEventListener("input", () => { store.set("raffle-" + b.key, ta.value); refresh(); });
+  dd.addEventListener("change", refresh);
+  refresh();
+
+  const render = (winners, rolling) => {
+    res.innerHTML = "";
+    winners.forEach((w, i) => {
+      const t = document.createElement("div");
+      t.className = "ticket" + (rolling ? " rolling" : "");
+      const stub = document.createElement("div"); stub.className = "stub";
+      stub.innerHTML = "당첨<b>" + (i + 1) + "</b>";
+      const name = document.createElement("div"); name.className = "name";
+      name.textContent = "@" + w.id;
+      t.append(stub, name); res.appendChild(t);
+    });
+  };
+
+  drawBtn.addEventListener("click", () => {
+    const list = parse(ta.value, dd.checked), n = Math.floor(Number(nIn.value));
+    msg.hidden = true;
+    const fail = t => { msg.textContent = t; msg.hidden = false; };
+    if (!list.length) return fail("참여자 아이디를 먼저 붙여 넣어 주세요.");
+    if (!(n >= 1)) return fail("당첨 인원은 1명 이상이어야 합니다.");
+    if (list.length < n) return fail("참여자가 " + list.length + "명이라 " + n + "명을 뽑을 수 없습니다.");
+
+    const winners = pick(list, n);
+    const finish = () => {
+      render(winners, false);
+      const d = new Date(), p = x => String(x).padStart(2, "0");
+      const when = d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+      const stamp = document.createElement("p"); stamp.className = "stamp";
+      stamp.textContent = "참여자 " + list.length + "명 중 " + n + "명 · " + when + " 추첨";
+      res.appendChild(stamp);
+      summary = "[" + b.name + " 댓글 추첨 결과]\n" + winners.map((w, i) => "당첨 " + (i + 1) + ": @" + w.id).join("\n") + "\n" + stamp.textContent;
+      copyBtn.hidden = false; copyBtn.textContent = "결과 복사";
+      drawBtn.disabled = false; drawBtn.textContent = b.name + " 다시 추첨";
+    };
+    if (reduceMotion) return finish();
+    drawBtn.disabled = true;
+    let ticks = 0;
+    const timer = setInterval(() => {
+      render(Array.from({ length: n }, () => ({ id: list[randInt(list.length)] })), true);
+      if (++ticks >= 22) { clearInterval(timer); finish(); }
+    }, 70);
+  });
+
+  copyBtn.addEventListener("click", () => {
+    navigator.clipboard.writeText(summary).then(
+      () => { copyBtn.textContent = "복사됨"; },
+      () => { copyBtn.textContent = "복사 실패 · 직접 선택해 주세요"; }
+    );
+  });
+}
+BOOTHS.forEach(build);
+</script>

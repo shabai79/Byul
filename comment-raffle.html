@@ -76,7 +76,8 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
 .stage { position: fixed; inset: 0; z-index: 50; background: var(--stage); color: var(--stage-ink); display: flex; align-items: center; justify-content: center; overflow: auto;
   padding: calc(env(safe-area-inset-top, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)); }
 .stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.stage-in { position: relative; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.stage-in { position: relative; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.stage.anchored { align-items: flex-start; }
 .stage-title { margin: 0; font-family: var(--display); font-size: clamp(24px, 6vw, 34px); line-height: 1.2; }
 .stage-sub { margin: 0; color: var(--stage-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .big { font-family: var(--display); font-size: clamp(150px, 45vw, 300px); line-height: 1; color: var(--ticket); font-variant-numeric: tabular-nums; }
@@ -159,7 +160,6 @@ const store = {
   get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ── 추첨 무대: 3·2·1 카운트다운 → 이름 룰렛 → 당첨자 공개 + 색종이 ──
 const stage = document.getElementById("stage"), sTitle = document.getElementById("stage-title"), sSub = document.getElementById("stage-sub"),
@@ -167,11 +167,12 @@ const stage = document.getElementById("stage"), sTitle = document.getElementById
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const cv = document.getElementById("confetti"), cx = cv.getContext("2d");
 const CONFETTI = ["#FFE27A", "#F0559A", "#FFFFFF", "#6FB7FF", "#7BE3B0"];
-let parts = [], raf = 0;
+let parts = [], raf = 0, originY = 0;
+const sIn = document.querySelector(".stage-in");
 function burst() {
   if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
   for (let i = 0; i < 140; i++) parts.push({
-    x: cv.width / 2, y: cv.height * 0.45, vx: (Math.random() - 0.5) * Math.min(22, cv.width / 30), vy: -Math.random() * 15 - 4,
+    x: cv.width / 2, y: originY, vx: (Math.random() - 0.5) * Math.min(22, cv.width / 30), vy: -Math.random() * 15 - 4,
     s: 6 + Math.random() * 7, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: CONFETTI[i % CONFETTI.length]
   });
   if (!raf) raf = requestAnimationFrame(tick);
@@ -185,7 +186,14 @@ function tick() {
   }
   raf = parts.length ? requestAnimationFrame(tick) : 0;
 }
-async function showStage(b, list, winners) {
+async function showStage(b, list, winners, btn) {
+  // 페이지가 화면보다 길게 펼쳐져 보이는 환경에서는 누른 버튼 근처에 무대를 띄운다
+  const tall = innerHeight > screen.height * 1.15, boxH = 480;
+  stage.classList.toggle("anchored", tall);
+  if (tall) {
+    const top = Math.max(16, Math.min(innerHeight - boxH - 64, btn.getBoundingClientRect().top - boxH + 80));
+    sIn.style.marginTop = top + "px"; sIn.style.minHeight = boxH + "px"; originY = top + boxH / 2;
+  } else { sIn.style.marginTop = ""; sIn.style.minHeight = ""; originY = innerHeight * 0.45; }
   sTitle.textContent = b.name + " 댓글 추첨";
   sSub.textContent = "참여자 " + list.length + "명 중 " + winners.length + "명";
   sTickets.innerHTML = ""; sClose.hidden = true; sBig.hidden = false; stage.hidden = false;
@@ -297,9 +305,8 @@ function build(b) {
       copyBtn.hidden = false; copyBtn.textContent = "결과 복사";
       drawBtn.disabled = false; drawBtn.textContent = b.name + " 다시 추첨";
     };
-    if (reduceMotion) return finish();
     drawBtn.disabled = true;
-    showStage(b, list, winners).then(finish);
+    showStage(b, list, winners, drawBtn).then(finish);
   });
 
   copyBtn.addEventListener("click", () => {

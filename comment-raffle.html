@@ -111,6 +111,10 @@ textarea { min-height: 130px; }
 .editor-in { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .empty { padding: 10px 14px; border-radius: 12px; }
 footer { font-size: 12px; }
+.ids { display: flex; flex-wrap: wrap; gap: 5px; max-height: 200px; overflow-y: auto; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+.ids span { font-size: 11.5px; line-height: 1.5; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.ids span.win { background: var(--ticket); color: var(--ticket-ink); border-color: var(--ticket); font-weight: 600; }
+@media (max-width: 719px) { .ids { max-height: 112px; } }
 .tabs { display: none; }
 .tabs button { background: var(--surface); color: var(--muted); border-color: var(--line); padding: 9px 12px; }
 #tab-threads[aria-selected="true"] { background: var(--threads); color: var(--on-accent); border-color: var(--threads); }
@@ -278,8 +282,8 @@ function build(b) {
     <label class="field" for="${b.key}-ex">추첨에서 뺄 아이디 (내 계정 등, 쉼표로 구분)
       <input type="text" id="${b.key}-ex" spellcheck="false" autocomplete="off">
     </label>
-    <details id="${b.key}-seen" hidden><summary>인식된 아이디 확인하기</summary><pre id="${b.key}-ids"></pre></details>
     </div></details>
+    <div class="ids" id="${b.key}-ids" tabindex="0" aria-label="참여자 아이디" hidden></div>
     <div class="opts">
       <label for="${b.key}-n">당첨 인원 <input type="number" id="${b.key}-n" min="1" max="50" value="2"> 명</label>
       <label for="${b.key}-dedupe"><input type="checkbox" id="${b.key}-dedupe" checked> 같은 아이디는 1번만 인정</label>
@@ -295,7 +299,7 @@ function build(b) {
   document.getElementById("booths").appendChild(el);
 
   const $ = s => document.getElementById(b.key + "-" + s);
-  const exIn = $("ex"), seenBox = $("seen"), idsBox = $("ids");
+  const exIn = $("ex"), idsBox = $("ids");
   const ta = $("list"), nIn = $("n"), dd = $("dedupe"), drawBtn = $("draw"), copyBtn = $("copy"), msg = $("msg"), res = $("result"), count = $("count");
   let summary = "";
 
@@ -316,8 +320,9 @@ function build(b) {
   const refresh = () => {
     const r = read();
     count.textContent = (r.raw ? "댓글에서 " + r.list.length + "명 인식" : "참여자 " + r.list.length + "명") + (r.dup ? " (중복 " + r.dup + "개 제외)" : "");
-    seenBox.hidden = !r.list.length;
-    idsBox.textContent = r.list.map(id => "@" + id).join("\n");
+    idsBox.hidden = !r.list.length;
+    idsBox.innerHTML = "";
+    r.list.forEach(id => { const c = document.createElement("span"); c.textContent = "@" + id; idsBox.appendChild(c); });
   };
   ta.addEventListener("input", () => { store.set("raffle-" + b.key, ta.value); refresh(); });
   exIn.addEventListener("input", () => { store.set("raffle-ex-" + b.key, exIn.value); refresh(); });
@@ -349,6 +354,8 @@ function build(b) {
     const winners = pick(list, n);
     const finish = () => {
       render(winners, false);
+      const won = new Set(winners.map(w => "@" + w.id));
+      [...idsBox.children].forEach(c => c.classList.toggle("win", won.has(c.textContent)));
       const d = new Date(), p = x => String(x).padStart(2, "0");
       const when = d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
       const stamp = document.createElement("p"); stamp.className = "stamp";

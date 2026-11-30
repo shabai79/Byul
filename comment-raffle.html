@@ -112,7 +112,20 @@ footer { font-size: 12.5px; color: var(--muted); max-width: 70ch; }
 
 <script>
 const BOOTHS = [
-  { key: "threads", name: "스레드", cls: "" },
+  { key: "threads", name: "스레드", cls: "", presetId: "2026-11-30-a", preset: [
+    "kkkwangil", "bucho___", "o3.3oso", "always__bom_", "_._queserasera_._",
+    "on21ast", "with_eun96", "sadenjel_1998", "so_sadbada",
+    "ec_iamhead", "pinko_nyang1", "gimmiyeon7132", "jiseon_927", "glowberry6936",
+    "jl.treasure", "ssg.on.fire", "mochinuna", "daeun_yeseat_love", "riaaaaaa_sz",
+    "jkkim0630", "dorothy_tv", "hou_ioi01", "sunnykang1207", "arjm0402", "yeo0114",
+    "rirabaum", "smallbear0312",
+    "sandmeer", "mi._ging92", "park.miyoung", "norja77", "angma8898",
+    "gimjagyeong412", "hoduleee", "yyklove1004", "hikari._0123",
+    "halfmoon_fullmoon_", "sigan_record", "sooohi_2", "mevius3526",
+    "tamna_unni",
+    "rainbowcake1120", "hnna0829", "warm_trip_days", "puppy959595",
+    "roarkki", "hime32422", "bil.chef"
+  ] },
   { key: "insta", name: "인스타그램", cls: "insta" }
 ];
 
@@ -252,6 +265,10 @@ function build(b) {
   let summary = "";
 
   ta.value = store.get("raffle-" + b.key);
+  if (b.preset && store.get("raffle-preset-" + b.key) !== b.presetId) { // 캡처에서 정리한 명단을 한 번 채워 넣는다
+    ta.value = b.preset.join("\n");
+    store.set("raffle-" + b.key, ta.value); store.set("raffle-preset-" + b.key, b.presetId);
+  }
   exIn.value = store.get("raffle-ex-" + b.key);
   const read = () => {
     const ex = extract(ta.value);

@@ -26,7 +26,7 @@ npm run build      # 서버 없이 열리는 한 장짜리 파일: dist/iancell-
 
 ## 운영자가 고칠 곳
 
-- `public/config.js` — 상담 링크(`consultUrl`), 단계별 추천 제품(`products`)
+- `public/config.js` — 상담 링크(`consultUrl`), 제품 목록(`catalog`, 공식몰 iancell.co.kr의 제품 번호·소개 문구), 단계별 추천 구성(`products`)
 - `public/engine.js` — 점수 계산, 단계 판정, 단계별 안내 문구
 - `public/index.html` — 화면과 설문 문항
 

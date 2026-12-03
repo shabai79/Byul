@@ -125,6 +125,8 @@ ol.rt li{margin:5px 0;font-size:14.5px}
 .pills.c span{background:var(--warn-l);color:var(--warn)}
 .prod{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;text-decoration:none;color:inherit;background:#fff}
 .prod b{display:block}
+.prod .role{display:inline-block;font-size:11.5px;font-weight:700;color:var(--brand-d);background:var(--brand-l);border-radius:99px;padding:1px 8px;margin-bottom:4px}
+a.prod:hover{border-color:var(--brand)}
 .prod span{font-size:13.5px;color:var(--sub)}
 .doctor{background:var(--warn-l);border-color:#ebcbb7}
 .photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 12px}
@@ -161,7 +163,7 @@ ol.rt li{margin:5px 0;font-size:14.5px}
       <li>고민마다 <b>원인</b>을 짚어드려요</li>
       <li><b>관리 순서</b>와 아침·저녁 루틴을 알려드려요</li>
       <li>지금 쓰는 <b>루틴</b>에서 줄일 것을 점검해 드려요</li>
-      <li>내 단계에 맞는 <b>성분</b>을 추천해 드려요</li>
+      <li>내 단계에 맞는 <b>성분</b>과 <b>이안셀 제품</b>을 추천해 드려요</li>
     </ul>
   </div>
 
@@ -434,12 +436,31 @@ ol.rt li{margin:5px 0;font-size:14.5px}
     show('s-result');
   }
 
+  // ---------- 추천 제품 고르기 ----------
+  function pickProducts(r) {
+    const cat = CFG.catalog || {};
+    const oily = r.type.base === '지성' || r.type.base === '수분 부족 지성';
+    const dry = r.type.base === '건성';
+    const list = ((CFG.products || {})[r.stage.id] || []).slice();
+    const sun = CFG.sunscreen;
+    if (sun && (r.answers.spf > 0 || ['tone', 'firm', 'keep'].includes(r.stage.id))) list.push(sun);
+    const seen = new Set();
+    return list.map((e) => {
+      const id = (dry && e.dry) || (oily && e.oily) || e.id;
+      const item = cat[id];
+      if (!item || !item.name || seen.has(id)) return null;
+      seen.add(id);
+      const url = safeUrl(item.url || (CFG.shopUrl ? CFG.shopUrl + encodeURIComponent(id) : ''));
+      return { role: e.role, name: item.name, desc: item.desc, url };
+    }).filter(Boolean);
+  }
+
   // ---------- 결과 렌더 ----------
   function renderResult(r, ai, aiError) {
     const st = r.stage;
     const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
     const topIds = r.top.map((t) => t.id);
-    const products = ((CFG.products || {})[st.id] || []).filter((p) => p && p.name);
+    const products = pickProducts(r);
     const consult = safeUrl(CFG.consultUrl);
     const li = (arr) => arr.map((x) => `<li>${esc(x)}</li>`).join('');
 
@@ -514,11 +535,13 @@ ol.rt li{margin:5px 0;font-size:14.5px}
 
       <div class="card"><h3>생활 습관</h3><ul class="plain">${li(r.lifestyle)}</ul></div>
 
-      ${products.length ? `<div class="card"><h3>‘${esc(st.name)}’ 단계 추천 제품</h3>${products.map((p) => {
-        const u = safeUrl(p.url);
-        return u ? `<a class="prod" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span></a>`
-          : `<div class="prod"><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span></div>`;
-      }).join('')}</div>` : ''}
+      ${products.length ? `<div class="card"><h3>‘${esc(st.name)}’ 단계 ${esc(CFG.brand || '이안셀')} 추천 제품</h3>
+        <p class="muted" style="margin:-4px 0 6px">${esc(r.type.label)} 피부에 맞춰 골랐어요. 루틴 순서대로 보여드려요.</p>
+        ${products.map((p) => {
+        const inner = `<span class="role">${esc(p.role)}</span><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span>`;
+        return p.url ? `<a class="prod" href="${esc(p.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="prod">${inner}</div>`;
+      }).join('')}
+        <p class="muted" style="margin:12px 0 0">제품 설명은 ${esc(CFG.brand || '이안셀')} 공식몰의 소개 문구예요. 새 제품은 한 번에 하나씩, 턱선에 먼저 테스트한 뒤 써 주세요.</p></div>` : ''}
 
       <div class="actions">
         ${consult ? `<a class="btn" style="text-align:center;text-decoration:none" href="${esc(consult)}" target="_blank" rel="noopener">${esc(CFG.consultLabel || '1:1 상담 받기')}</a>` : ''}

@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이안셀 피부진단</title>
+<meta name="description" content="설문과 사진으로 지금 내 피부 단계와 관리 순서를 알려드리는 이안셀 피부진단.">
+<style>
+:root{
+  --bg:#f5f2ec; --card:#fffdf9; --ink:#1d2725; --sub:#5d6966; --line:#e4dfd5;
+  --brand:#2d6a5d; --brand-d:#21524a; --brand-l:#e2eee9; --warn:#a8532c; --warn-l:#f8e9df; --ok:#3d7a4f;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  line-height:1.6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:20px 18px calc(110px + env(safe-area-inset-bottom))}
+.screen{display:none}.screen.on{display:block}
+.eyebrow{font-size:13px;font-weight:700;color:var(--brand);letter-spacing:.02em}
+h1{font-size:34px;line-height:1.25;margin:10px 0 14px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--brand)}
+h2{font-size:22px;line-height:1.35;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 10px}
+p{margin:0 0 10px}
+.lead{color:var(--sub);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:14px}
+.muted{color:var(--sub);font-size:13.5px}
+.btn{display:block;width:100%;border:0;border-radius:16px;background:var(--brand);color:#fff;
+  font-weight:700;font-size:17px;padding:16px;cursor:pointer}
+.btn:hover{background:var(--brand-d)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn.text{background:transparent;color:var(--sub);font-weight:600;font-size:15px;padding:12px}
+:focus-visible{outline:3px solid #7fb5a6;outline-offset:2px}
+
+/* landing */
+.preview .tag{display:inline-block;font-size:12px;font-weight:700;background:var(--brand-l);color:var(--brand-d);padding:3px 10px;border-radius:99px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand-l);color:var(--brand-d);font-weight:800;font-size:14px;display:grid;place-items:center}
+.steps b{display:block}
+.steps span{color:var(--sub);font-size:14px}
+.gets{list-style:none;margin:0;padding:0}
+.gets li{padding:6px 0 6px 22px;position:relative}
+.gets li::before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+
+/* stage track */
+.track{display:flex;gap:4px;margin:14px 0 4px}
+.track div{flex:1;text-align:center;font-size:11.5px;font-weight:700;color:#9aa5a1;padding-top:10px;position:relative}
+.track div::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:6px;background:var(--line)}
+.track .done::before{background:#a9cdc2}
+.track .done{color:#7d9b93}
+.track .now::before{background:var(--brand)}
+.track .now{color:var(--brand-d)}
+
+/* survey */
+.progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 22px}
+.progress i{display:block;height:100%;background:var(--brand);border-radius:6px;transition:width .25s}
+.q{margin-top:24px}
+.q > label, .q > .ql{display:block;font-weight:700;margin-bottom:10px;font-size:16px}
+.q .hint{font-weight:400;color:var(--sub);font-size:13.5px;display:block;margin-top:2px}
+.req{color:var(--warn)}
+.opts{display:grid;gap:8px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opts.chips{display:flex;flex-wrap:wrap}
+.opt{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;text-align:left;cursor:pointer;font-size:15.5px;min-height:48px}
+.opts.chips .opt{padding:10px 14px;border-radius:99px;min-height:44px}
+.opt[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-l);font-weight:700;color:var(--brand-d)}
+input[type=text],input[type=tel],textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;color:var(--sub)}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--brand);flex:none}
+.err{color:var(--warn);font-size:14px;font-weight:600;margin-top:12px;min-height:20px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:16px 18px calc(16px + env(safe-area-inset-bottom))}
+.nav .in{max-width:484px;margin:0 auto;display:flex;gap:10px}
+.nav .btn.back{flex:0 0 96px;background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+
+/* photo */
+.drop{border:2px dashed #b9c9c3;border-radius:var(--r);padding:26px 16px;text-align:center;background:var(--card);cursor:pointer}
+.drop img{max-width:100%;max-height:300px;border-radius:12px;display:block;margin:0 auto 10px}
+
+/* loading */
+.loading{text-align:center;padding:90px 0}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);margin:0 auto 22px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.progress i{transition:none}}
+
+/* result */
+.hero{background:var(--brand);color:#fff;border-radius:22px;padding:22px 20px}
+.hero .eyebrow{color:#bfe0d6}
+.hero h2{font-size:26px;margin:6px 0 4px}
+.hero .type{display:inline-block;background:rgba(255,255,255,.16);border-radius:99px;padding:4px 12px;font-size:13.5px;font-weight:700;margin-top:10px}
+.hero .track div{color:rgba(255,255,255,.55)}
+.hero .track div::before{background:rgba(255,255,255,.22)}
+.hero .track .done::before{background:rgba(255,255,255,.55)}
+.hero .track .now{color:#fff}.hero .track .now::before{background:#fff}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:88px 1fr 34px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:10px;background:#ece7dd;border-radius:10px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:10px;background:#8fbcae}
+.bar.hi .t i{background:var(--brand)}
+.bar.hi .l{font-weight:700}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two-col h4{margin:0 0 6px;font-size:14px}
+.stop h4{color:var(--warn)}.do h4{color:var(--brand-d)}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin:4px 0;font-size:14.5px}
+.concern{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.concern:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.concern b.name{font-size:15.5px}
+.badge{font-size:11.5px;font-weight:700;background:var(--brand-l);color:var(--brand-d);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+.chk{border-radius:14px;padding:12px 14px;margin-top:8px;font-size:14.5px;background:#f1eee7}
+.chk b{display:block}
+.chk.warn{background:var(--warn-l)}.chk.warn b{color:var(--warn)}
+.chk.ok b{color:var(--ok)}
+ol.rt{margin:0;padding-left:20px}
+ol.rt li{margin:5px 0;font-size:14.5px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pills span{font-size:13px;border-radius:99px;padding:4px 11px;background:var(--brand-l);color:var(--brand-d);font-weight:600}
+.pills.c span{background:var(--warn-l);color:var(--warn)}
+.prod{display:block;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;text-decoration:none;color:inherit;background:#fff}
+.prod b{display:block}
+.prod span{font-size:13.5px;color:var(--sub)}
+.doctor{background:var(--warn-l);border-color:#ebcbb7}
+.photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:12px;float:right;margin:0 0 8px 12px}
+.actions{display:grid;gap:8px;margin-top:18px}
+.fine{font-size:12.5px;color:var(--sub);margin-top:18px}
+.fine p{margin:0 0 4px}
+@media print{
+  body{background:#fff}.nav,.actions,.no-print{display:none!important}
+  .wrap{max-width:none;padding:0}.card,.hero{break-inside:avoid}
+  .hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 1. 시작 화면 -->
+<section class="screen on" id="s-landing">
+  <div class="eyebrow">이안셀 · 무료 피부진단</div>
+  <h1>내 피부, 지금<br><em>무엇부터</em> 관리해야 할까요?</h1>
+  <p class="lead">피부 관리에는 순서가 있어요. 지금 멈출 것과 시작할 것을 이안셀이 정리해 드려요.</p>
+
+  <div class="card preview">
+    <span class="tag">결과 예시</span> <span class="muted">· 약 2분</span>
+    <p style="margin:10px 0 0"><b>지금 피부 단계 — 수분 채우기</b></p>
+    <div class="track" aria-hidden="true">
+      <div class="done">진정</div><div class="now">수분</div><div>트러블</div><div>톤</div><div>탄력</div><div>유지</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>이런 내용을 받아요</h3>
+    <ul class="gets">
+      <li>고민마다 <b>원인</b>을 짚어드려요</li>
+      <li><b>관리 순서</b>와 아침·저녁 루틴을 알려드려요</li>
+      <li>지금 쓰는 <b>루틴</b>에서 줄일 것을 점검해 드려요</li>
+      <li>내 단계에 맞는 <b>성분</b>을 추천해 드려요</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>피부 설문</b><span>필수는 이름과 연령대뿐이에요. 채울수록 정확해져요.</span></div></li>
+      <li id="landing-photo-step" hidden><span class="n">2</span><div><b>정면 사진 1장</b><span>선택이에요. 올리면 눈에 보이는 상태도 함께 살펴봐요.</span></div></li>
+      <li><span class="n" data-n="result">2</span><div><b>결과 리포트</b><span>화면에서 바로 확인하고 저장할 수 있어요.</span></div></li>
+    </ol>
+  </div>
+
+  <div class="fine">
+    <p>· 피부진단은 참고 정보이며 의료적 진단이 아니에요.</p>
+    <p>· 설문으로는 수분도 같은 수치를 잴 수 없어요. 점수는 응답을 바탕으로 추정한 관리 필요도예요.</p>
+  </div>
+  <div class="nav"><div class="in"><button class="btn" id="btn-start" type="button">무료 피부진단 시작하기</button></div></div>
+</section>
+
+<!-- 2. 설문 -->
+<section class="screen" id="s-survey">
+  <div class="eyebrow" id="sv-count"></div>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i id="sv-bar"></i></div>
+  <div id="sv-body"></div>
+  <div class="err" id="sv-err" role="alert"></div>
+  <div class="nav"><div class="in">
+    <button class="btn back" id="sv-back" type="button">이전</button>
+    <button class="btn" id="sv-next" type="button">다음</button>
+  </div></div>
+</section>
+
+<!-- 3. 분석 중 -->
+<section class="screen" id="s-loading">
+  <div class="loading">
+    <div class="spin" aria-hidden="true"></div>
+    <h2>피부 상태를 정리하고 있어요</h2>
+    <p class="muted" id="ld-msg">응답을 바탕으로 관리 순서를 정하는 중이에요.</p>
+  </div>
+</section>
+
+<!-- 4. 결과 -->
+<section class="screen" id="s-result"></section>
+
+</div>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const CFG = window.SKIN_CONFIG || {};
+  const E = window.SkinEngine;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+
+  const state = { step: 0, a: { concerns: [], acneZones: [], actives: [], env: [], flags: [] }, photo: null, ai: false, server: false, contact: '', consent: false };
+
+  // ---------- 설문 정의 ----------
+  const single = (key, label, options, hint) => ({ kind: 'single', key, label, options, hint });
+  const multi = (key, label, options, hint, none) => ({ kind: 'multi', key, label, options, hint, none });
+  const PAGES = [
+    { title: '먼저 알려주세요', sub: '리포트에 이름을 넣어 드려요.', fields: [
+      { kind: 'text', key: 'name', label: '이름', required: true, placeholder: '이름 또는 별명' },
+      Object.assign(single('age', '연령대', [['10', '10대'], ['20', '20대'], ['30', '30대'], ['40', '40대'], ['50', '50대 이상']]), { required: true, cols: 2 }),
+      { kind: 'contact' },
+    ] },
+    { title: '피부 바탕을 알아볼게요', sub: '평소 느낌에 가장 가까운 것을 골라 주세요.', fields: [
+      single('tight', '세안 후 아무것도 바르지 않고 20분쯤 지나면?', [[0, '많이 당기고 각질이 일어나요'], [1, '약간 당겨요'], [2, '편안해요'], [3, '금방 번들거려요']]),
+      single('oil', '오후가 되면 유분은?', [[0, '거의 올라오지 않아요'], [1, '이마·코(T존)만 번들거려요'], [2, '얼굴 전체가 번들거려요']]),
+      single('pore', '모공은 어떻게 보이나요?', [[0, '거의 눈에 띄지 않아요'], [1, '코와 볼 앞쪽에 보여요'], [2, '얼굴 전체에 넓게 보여요']]),
+      single('react', '새 제품을 쓰면 따갑거나 붉어지나요?', [[0, '거의 그런 적 없어요'], [1, '가끔 그래요'], [2, '자주 그래요']]),
+    ] },
+    { title: '어떤 점이 고민인가요?', sub: '해당하는 것을 모두 골라 주세요.', fields: [
+      multi('concerns', '피부 고민', E.CONCERNS.map((c) => [c.id, c.label])),
+      { kind: 'main' },
+      single('acneFreq', '트러블은 얼마나 자주 올라오나요?', [[0, '거의 없어요'], [1, '생리 전이나 피곤할 때만'], [2, '늘 몇 개씩 있어요'], [3, '넓은 범위에 계속 있어요']]),
+      multi('acneZones', '주로 어디에 생기나요?', [['forehead', '이마'], ['cheek', '볼'], ['chin', '턱·입가'], ['nose', '코']], '트러블이 있을 때만 골라 주세요.'),
+    ] },
+    { title: '지금 하고 있는 관리', sub: '줄여야 할 것이 있는지 점검해 드려요.', fields: [
+      single('cleanse', '세안제로 하루에 몇 번 세안하나요?', [[1, '1회'], [2, '2회'], [3, '3회 이상']], null),
+      single('exfol', '각질 제거·필링은 얼마나 자주 하나요?', [[0, '하지 않아요'], [1, '주 1회 정도'], [2, '주 2~3회'], [3, '거의 매일']]),
+      multi('actives', '지금 쓰고 있는 것', [['retinol', '레티놀·레티날'], ['acid', 'AHA·BHA·PHA'], ['vitc', '비타민C'], ['scrub', '스크럽·필링패드'], ['device', '클렌징 기기·때수건'], ['heavy', '오일·밤 등 무거운 보습']], null, '해당 없음'),
+      single('moist', '보습은 어디까지 바르나요?', [[0, '토너(스킨)까지만'], [1, '로션이나 크림까지'], [2, '에센스·크림 등 여러 단계']]),
+      single('spf', '자외선차단제는?', [[0, '매일 발라요'], [1, '외출할 때만 발라요'], [2, '거의 바르지 않아요']]),
+      { kind: 'textarea', key: 'products', label: '지금 쓰는 제품', hint: '선택이에요. 제품명을 적어 두면 상담할 때 참고해요.', placeholder: '예) ○○ 약산성 폼, ○○ 시카 크림' },
+    ] },
+    { title: '생활 습관', sub: '마지막 단계예요.', fields: [
+      single('sleep', '평균 수면 시간', [[0, '6시간 미만'], [1, '6~7시간'], [2, '7시간 이상']]),
+      single('stress', '요즘 스트레스', [[0, '적은 편'], [1, '보통'], [2, '많은 편']]),
+      multi('env', '해당하는 환경', [['dryair', '냉난방이 강한 실내'], ['outdoor', '야외 활동이 많음'], ['mask', '마스크를 오래 씀'], ['makeup', '메이크업을 매일 함']], null, '해당 없음'),
+      multi('flags', '해당하는 것이 있나요?', [['procedure', '최근 한 달 안에 피부 시술을 받음'], ['derm', '피부과 약을 먹거나 바르는 중'], ['pregnant', '임신 또는 수유 중']], null, '해당 없음'),
+    ] },
+  ];
+  const PHOTO_PAGE = { title: '정면 사진 1장', sub: '선택이에요. 건너뛰어도 결과를 받을 수 있어요.', photo: true, fields: [] };
+
+  const pages = () => (state.ai ? PAGES.concat([PHOTO_PAGE]) : PAGES);
+
+  // ---------- 화면 전환 ----------
+  function show(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 설문 렌더 ----------
+  function fieldHtml(f) {
+    const a = state.a;
+    if (f.kind === 'text') {
+      return `<div class="q"><label for="f-${f.key}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
+        <input type="text" id="f-${f.key}" data-text="${f.key}" maxlength="20" autocomplete="given-name" placeholder="${esc(f.placeholder || '')}" value="${esc(a[f.key] || '')}"></div>`;
+    }
+    if (f.kind === 'textarea') {
+      return `<div class="q"><label for="f-${f.key}">${esc(f.label)}<span class="hint">${esc(f.hint || '')}</span></label>
+        <textarea id="f-${f.key}" data-text="${f.key}" maxlength="400" placeholder="${esc(f.placeholder || '')}">${esc(a[f.key] || '')}</textarea></div>`;
+    }
+    if (f.kind === 'contact') {
+      if (!state.server) return '';
+      return `<div class="q"><label for="f-contact">연락처<span class="hint">선택이에요. 남기시면 이안셀 상담 안내를 드려요.</span></label>
+        <input type="tel" id="f-contact" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="010-0000-0000" value="${esc(state.contact)}">
+        <label class="check"><input type="checkbox" id="f-consent" ${state.consent ? 'checked' : ''}>
+        <span>상담 안내를 위한 개인정보(이름·연령대·연락처) 수집·이용에 동의해요. 동의하지 않아도 진단은 받을 수 있어요.</span></label></div>`;
+    }
+    if (f.kind === 'main') {
+      if (a.concerns.length < 2) return '';
+      const opts = E.CONCERNS.filter((c) => a.concerns.includes(c.id));
+      return `<div class="q"><div class="ql">그중 가장 신경 쓰이는 한 가지</div><div class="opts chips">${opts.map((c) =>
+        `<button type="button" class="opt" data-single="main" data-v="${c.id}" aria-pressed="${a.main === c.id}">${esc(c.label)}</button>`).join('')}</div></div>`;
+    }
+    const head = `<div class="ql">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}${f.hint ? `<span class="hint">${esc(f.hint)}</span>` : ''}</div>`;
+    if (f.kind === 'single') {
+      return `<div class="q">${head}<div class="opts ${f.cols === 2 ? 'two' : ''}">${f.options.map(([v, l]) =>
+        `<button type="button" class="opt" data-single="${f.key}" data-v="${v}" aria-pressed="${String(a[f.key]) === String(v)}">${esc(l)}</button>`).join('')}</div></div>`;
+    }
+    // multi
+    const none = f.none ? `<button type="button" class="opt" data-none="${f.key}" aria-pressed="${a['_none_' + f.key] === true}">${esc(f.none)}</button>` : '';
+    return `<div class="q">${head}<div class="opts chips">${f.options.map(([v, l]) =>
+      `<button type="button" class="opt" data-multi="${f.key}" data-v="${v}" aria-pressed="${a[f.key].includes(v)}">${esc(l)}</button>`).join('')}${none}</div></div>`;
+  }
+
+  function photoHtml() {
+    return `<div class="q">
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="정면 사진 선택">
+        ${state.photo ? `<img src="${state.photo}" alt="선택한 사진 미리보기"><b>다른 사진으로 바꾸기</b>` : '<b>사진 선택 또는 촬영</b><div class="muted">밝은 곳에서, 화장기 없는 정면 얼굴이 좋아요.</div>'}
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      ${state.photo ? '<button type="button" class="btn text" id="photo-del">사진 빼기</button>' : ''}
+      <p class="muted" style="margin-top:12px">사진은 이번 분석에만 쓰고 저장하지 않아요. 분석을 위해 AI 서비스(Anthropic Claude)로 전송돼요.</p>
+    </div>`;
+  }
+
+  function renderSurvey() {
+    const list = pages();
+    const p = list[state.step];
+    $('sv-count').textContent = `${state.step + 1} / ${list.length}`;
+    const pct = Math.round((state.step / list.length) * 100);
+    $('sv-bar').style.width = pct + '%';
+    $('sv-bar').parentNode.setAttribute('aria-valuenow', pct);
+    $('sv-body').innerHTML = `<h2>${esc(p.title)}</h2><p class="lead">${esc(p.sub)}</p>` +
+      p.fields.map(fieldHtml).join('') + (p.photo ? photoHtml() : '');
+    $('sv-err').textContent = '';
+    const last = state.step === list.length - 1;
+    $('sv-next').textContent = last ? (p.photo && !state.photo ? '사진 없이 결과 보기' : '결과 보기') : '다음';
+  }
+
+  function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+  $('sv-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) {
+      const a = state.a;
+      if (b.dataset.single) {
+        const raw = b.dataset.v;
+        a[b.dataset.single] = /^\d+$/.test(raw) && b.dataset.single !== 'age' ? Number(raw) : raw;
+      } else if (b.dataset.multi) {
+        const k = b.dataset.multi, v = b.dataset.v;
+        a[k] = a[k].includes(v) ? a[k].filter((x) => x !== v) : a[k].concat(v);
+        a['_none_' + k] = false;
+        if (k === 'concerns' && !a.concerns.includes(a.main)) a.main = null;
+      } else if (b.dataset.none) {
+        a[b.dataset.none] = [];
+        a['_none_' + b.dataset.none] = true;
+      } else if (b.id === 'photo-del') {
+        state.photo = null;
+      } else return;
+      syncText();
+      keepScroll(renderSurvey);
+      return;
+    }
+    if (e.target.closest('#drop')) $('file').click();
+  });
+  $('sv-body').addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'drop') { e.preventDefault(); $('file').click(); }
+  });
+  $('sv-body').addEventListener('change', (e) => {
+    if (e.target.id !== 'file' || !e.target.files[0]) return;
+    loadPhoto(e.target.files[0]).then((url) => { state.photo = url; keepScroll(renderSurvey); })
+      .catch(() => { $('sv-err').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; });
+  });
+
+  function syncText() {
+    document.querySelectorAll('#sv-body [data-text]').forEach((el) => { state.a[el.dataset.text] = el.value; });
+    const c = $('f-contact'); if (c) state.contact = c.value.trim();
+    const k = $('f-consent'); if (k) state.consent = k.checked;
+  }
+
+  function loadPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1280, r = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+      img.src = url;
+    });
+  }
+
+  function validate() {
+    const a = state.a;
+    if (state.step === 0) {
+      if (!String(a.name || '').trim()) return '이름을 입력해 주세요.';
+      if (!a.age) return '연령대를 골라 주세요.';
+      if (state.contact && !/^[0-9+\-\s]{9,20}$/.test(state.contact)) return '연락처는 숫자와 하이픈으로 입력해 주세요.';
+      if (state.contact && !state.consent) return '연락처를 남기려면 개인정보 수집·이용에 동의해 주세요.';
+    }
+    return '';
+  }
+
+  $('sv-next').addEventListener('click', () => {
+    syncText();
+    const msg = validate();
+    if (msg) { $('sv-err').textContent = msg; return; }
+    if (state.step < pages().length - 1) { state.step++; renderSurvey(); window.scrollTo(0, 0); }
+    else finish();
+  });
+  $('sv-back').addEventListener('click', () => {
+    syncText();
+    if (state.step === 0) show('s-landing'); else { state.step--; renderSurvey(); window.scrollTo(0, 0); }
+  });
+  $('btn-start').addEventListener('click', () => { state.step = 0; renderSurvey(); show('s-survey'); });
+
+  // ---------- 분석 ----------
+  async function finish() {
+    show('s-loading');
+    const result = E.analyze(state.a);
+    let ai = null, aiError = '';
+    const started = Date.now();
+    if (state.server) {
+      if (state.contact && state.consent) {
+        fetch('api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: result.answers.name, age: result.answers.age, contact: state.contact, consent: true, stage: result.stage.name, type: result.type.label }) }).catch(() => {});
+      }
+      if (state.ai && state.photo) {
+        $('ld-msg').textContent = '사진에서 보이는 상태를 함께 살펴보는 중이에요. 30초쯤 걸릴 수 있어요.';
+        try {
+          const r = await fetch('api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers: result.answers, summary: { type: result.type.label, stage: result.stage.name, scores: result.scores }, photo: state.photo }) });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok) ai = j; else aiError = j.error || '사진 분석에 실패했어요.';
+        } catch (_) { aiError = '사진 분석 서버에 연결하지 못했어요.'; }
+      }
+    }
+    const wait = 900 - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    renderResult(result, ai, aiError);
+    show('s-result');
+  }
+
+  // ---------- 결과 렌더 ----------
+  function renderResult(r, ai, aiError) {
+    const st = r.stage;
+    const today = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    const topIds = r.top.map((t) => t.id);
+    const products = ((CFG.products || {})[st.id] || []).filter((p) => p && p.name);
+    const consult = safeUrl(CFG.consultUrl);
+    const li = (arr) => arr.map((x) => `<li>${esc(x)}</li>`).join('');
+
+    let aiHtml = '';
+    if (ai && ai.photo_ok === false) {
+      aiHtml = `<div class="card"><h3>사진으로 본 상태</h3><p>${esc(ai.photo_issue || '사진에서 피부 상태를 확인하기 어려웠어요.')}</p><p class="muted">아래 결과는 설문만으로 정리했어요.</p></div>`;
+    } else if (ai && Array.isArray(ai.observations) && ai.observations.length) {
+      aiHtml = `<div class="card"><h3>사진으로 본 상태</h3>
+        <img class="photo-thumb no-print" src="${state.photo}" alt="">
+        ${ai.summary ? `<p>${esc(ai.summary)}</p>` : ''}
+        <ul class="plain" style="clear:both">${ai.observations.map((o) => `<li><b>${esc(o.area)}</b> — ${esc(o.finding)}</li>`).join('')}</ul>
+        <p class="muted" style="margin-top:10px">AI가 사진에서 눈에 보이는 상태만 살펴본 참고 소견이에요. 조명과 화질에 따라 달라질 수 있어요.</p></div>`;
+    } else if (aiError) {
+      aiHtml = `<div class="card"><h3>사진으로 본 상태</h3><p>${esc(aiError)}</p><p class="muted">아래 결과는 설문만으로 정리했어요.</p></div>`;
+    }
+    const doctor = r.seeDoctor || (ai && ai.see_doctor);
+
+    $('s-result').innerHTML = `
+      <div class="hero">
+        <div class="eyebrow">${esc(CFG.brand || '이안셀')} 피부 리포트 · ${esc(today)}</div>
+        <h2>${esc(r.answers.name)}님은 지금<br>‘${esc(st.name)}’ 단계예요</h2>
+        <div>${esc(st.headline)}</div>
+        <div class="type">피부 타입 · ${esc(r.type.label)}</div>
+        <div class="track" role="img" aria-label="관리 순서 6단계 중 ${st.index + 1}단계 ${esc(st.name)}">
+          ${r.stages.map((s) => `<div class="${s.state}">${esc(s.short)}</div>`).join('')}
+        </div>
+      </div>
+
+      ${doctor ? `<div class="card doctor"><h3>피부과 진료를 함께 권해요</h3><p style="margin:0">염증이 넓게 계속되는 경우에는 화장품 관리만으로 한계가 있어요. 전문의 진료를 받으면서 아래 내용을 보조로 활용해 주세요.</p></div>` : ''}
+
+      <div class="card">
+        <h3>왜 이 단계부터일까요?</h3>
+        <p>${esc(st.why)}</p>
+        <div class="two-col">
+          <div class="stop"><h4>지금 멈출 것</h4><ul class="plain">${li(st.stop)}</ul></div>
+          <div class="do"><h4>지금 할 것</h4><ul class="plain">${li(st.act)}</ul></div>
+        </div>
+      </div>
+
+      ${aiHtml}
+
+      <div class="card">
+        <h3>항목별 관리 필요도</h3>
+        <div class="bars">${r.scores.map((s) => `<div class="bar ${topIds.includes(s.id) ? 'hi' : ''}">
+          <span class="l">${esc(s.label)}</span><span class="t"><i style="width:${s.score}%"></i></span><span class="v">${s.score}</span></div>`).join('')}</div>
+        <p class="muted" style="margin:12px 0 0">점수가 높을수록 먼저 챙겨야 하는 항목이에요. 기기로 잰 값이 아니라 설문 응답으로 추정했어요.</p>
+      </div>
+
+      ${r.concerns.length ? `<div class="card"><h3>고민별 원인</h3>${r.concerns.map((c) => `<div class="concern">
+        <b class="name">${esc(c.label)}</b>${c.id === r.answers.main ? '<span class="badge">가장 큰 고민</span>' : ''}
+        <p style="margin:6px 0 8px">${esc(c.cause)}</p><ul class="plain">${li(c.tips)}</ul></div>`).join('')}</div>` : ''}
+
+      <div class="card">
+        <h3>지금 루틴 점검</h3>
+        ${r.checks.map((c) => `<div class="chk ${c.level}"><b>${esc(c.title)}</b>${esc(c.text)}</div>`).join('')}
+      </div>
+
+      <div class="card">
+        <h3>추천 루틴</h3>
+        <div class="two-col">
+          <div><h4>아침</h4><ol class="rt">${li(r.routine.am)}</ol></div>
+          <div><h4>저녁</h4><ol class="rt">${li(r.routine.pm)}</ol></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>이 단계에 맞는 성분</h3>
+        <div class="pills">${st.good.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+        <h3 style="margin-top:16px">지금은 피할 것</h3>
+        <div class="pills c">${st.caution.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+      </div>
+
+      <div class="card"><h3>생활 습관</h3><ul class="plain">${li(r.lifestyle)}</ul></div>
+
+      ${products.length ? `<div class="card"><h3>‘${esc(st.name)}’ 단계 추천 제품</h3>${products.map((p) => {
+        const u = safeUrl(p.url);
+        return u ? `<a class="prod" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span></a>`
+          : `<div class="prod"><b>${esc(p.name)}</b><span>${esc(p.desc || '')}</span></div>`;
+      }).join('')}</div>` : ''}
+
+      <div class="actions">
+        ${consult ? `<a class="btn" style="text-align:center;text-decoration:none" href="${esc(consult)}" target="_blank" rel="noopener">${esc(CFG.consultLabel || '1:1 상담 받기')}</a>` : ''}
+        <button class="btn ${consult ? 'ghost' : ''}" id="btn-print" type="button">결과 저장·인쇄하기</button>
+        <button class="btn text" id="btn-again" type="button">처음부터 다시 하기</button>
+      </div>
+      <div class="fine">
+        <p>· 이 리포트는 화장품 사용과 생활 습관에 대한 참고 정보이며, 의료적 진단이나 처방이 아니에요.</p>
+        <p>· 통증, 진물, 급격한 악화가 있다면 피부과 진료를 받아 주세요.</p>
+      </div>`;
+    $('btn-print').addEventListener('click', () => window.print());
+    $('btn-again').addEventListener('click', () => { state.step = 0; state.photo = null; show('s-landing'); });
+  }
+
+  // ---------- 서버(사진 분석) 연결 확인 ----------
+  function applyStatus(j) {
+    const on = j.ai === true;
+    state.server = j.server === true;
+    state.ai = on;
+    $('landing-photo-step').hidden = !on;
+    document.querySelector('[data-n="result"]').textContent = on ? '3' : '2';
+  }
+  if (location.protocol.startsWith('http')) {
+    fetch('api/status').then((r) => (r.ok ? r.json() : {})).then(applyStatus).catch(() => {});
+  }
+
+  // 테스트·미리보기용
+  window.__skin = { state, renderSurvey, finish, show };
+})();
+</script>
+</body>
+</html>

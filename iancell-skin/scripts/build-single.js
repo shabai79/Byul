@@ -12,4 +12,7 @@ for (const name of ['config.js', 'engine.js']) {
 const out = path.join(__dirname, '..', 'dist');
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'iancell-skin.html'), html);
+// 인쇄가 막힌 뷰어(임베드·공유 페이지)용: 인쇄 버튼을 뺀 판
+fs.mkdirSync(path.join(out, 'share'), { recursive: true });
+fs.writeFileSync(path.join(out, 'share', 'index.html'), html.replace('window.SKIN_CONFIG = {', 'window.SKIN_CONFIG = {\n  noPrint: true,'));
 console.log('dist/iancell-skin.html', (html.length / 1024).toFixed(0) + 'KB');
